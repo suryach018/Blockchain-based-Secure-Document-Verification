@@ -1,0 +1,86 @@
+{% extends "layout.html" %}
+
+{% block title %}Verify Document - Blockchain Verification{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="card verify-card">
+        <h2>🔍 Verify Document</h2>
+        <p class="subtitle">Enter a document hash to verify its authenticity</p>
+        
+        <form id="verifyForm">
+            <div class="form-group">
+                <label for="hashInput">Document Hash (SHA-256):</label>
+                <input type="text" id="hashInput" name="document_hash" placeholder="Enter 64-character hash" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Verify</button>
+        </form>
+
+        <div id="verifyResult" class="hidden">
+            <div id="verifyMessage" class="alert"></div>
+            <div id="verifyDetails" class="result-box"></div>
+        </div>
+
+        <div id="verifySpinner" class="spinner hidden"></div>
+    </div>
+</div>
+
+<script>
+document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const hashInput = document.getElementById('hashInput');
+    const hash = hashInput.value.trim();
+    const verifyResult = document.getElementById('verifyResult');
+    const verifyMessage = document.getElementById('verifyMessage');
+    const verifyDetails = document.getElementById('verifyDetails');
+    const spinner = document.getElementById('verifySpinner');
+    
+    if (hash.length !== 64) {
+        verifyMessage.className = 'alert alert-error';
+        verifyMessage.textContent = 'Hash must be 64 characters long';
+        verifyResult.classList.remove('hidden');
+        return;
+    }
+    
+    spinner.classList.remove('hidden');
+    verifyResult.classList.add('hidden');
+    
+    const formData = new FormData();
+    formData.append('document_hash', hash);
+    
+    try {
+        const response = await fetch('/verify', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        spinner.classList.add('hidden');
+        verifyResult.classList.remove('hidden');
+        
+        if (data.verified) {
+            verifyMessage.className = 'alert alert-success';
+            verifyMessage.textContent = '✓ Document Verified!';
+            verifyDetails.innerHTML = `
+                <p><strong>Block Index:</strong> ${data.data.block_index}</p>
+                <p><strong>Timestamp:</strong> ${data.data.timestamp}</p>
+                <p><strong>Block Hash:</strong></p>
+                <code>${data.data.block_hash}</code>
+            `;
+        } else {
+            verifyMessage.className = 'alert alert-error';
+            verifyMessage.textContent = '✗ Document Not Found';
+            verifyDetails.innerHTML = '<p>This document is not registered in the blockchain.</p>';
+        }
+    } catch (error) {
+        spinner.classList.add('hidden');
+        verifyResult.classList.remove('hidden');
+        verifyMessage.className = 'alert alert-error';
+        verifyMessage.textContent = '✗ Error: ' + error.message;
+        verifyDetails.innerHTML = '';
+    }
+});
+</script>
+{% endblock %}

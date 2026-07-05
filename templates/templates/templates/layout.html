@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+
+{% block title %}View Blockchain - Blockchain Verification{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="card blockchain-card">
+        <h2>⛓️ Blockchain Explorer</h2>
+        
+        <div class="status-box">
+            <p><strong>Chain Status:</strong> 
+                <span class="status-badge {% if is_valid %}valid{% else %}invalid{% endif %}">
+                    {% if is_valid %}✓ Valid{% else %}✗ Tampered{% endif %}
+                </span>
+            </p>
+            <p><strong>Total Blocks:</strong> {{ chain|length }}</p>
+        </div>
+
+        <div class="blockchain-list">
+            {% for block in chain %}
+            <div class="block-card">
+                <div class="block-header">
+                    <h3>Block #{{ block.index }}</h3>
+                    <span class="block-time">{{ block.timestamp_formatted }}</span>
+                </div>
+                <div class="block-content">
+                    <p><strong>Document Hash:</strong></p>
+                    <code class="hash">{{ block.document_hash }}</code>
+                    
+                    <p><strong>Block Hash:</strong></p>
+                    <code class="hash">{{ block.block_hash }}</code>
+                    
+                    <p><strong>Previous Hash:</strong></p>
+                    <code class="hash">{{ block.previous_hash }}</code>
+                    
+                    <p><strong>Nonce:</strong> {{ block.nonce }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

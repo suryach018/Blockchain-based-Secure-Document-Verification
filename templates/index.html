@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}Upload Document - Blockchain Verification{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="card upload-card">
+        <h2>📤 Upload Document</h2>
+        <p class="subtitle">Upload a document to verify its authenticity on the blockchain</p>
+        
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="fileInput">Select File:</label>
+                <input type="file" id="fileInput" name="file" required>
+                <small>Supported: txt, pdf, png, jpg, jpeg, doc, docx (Max 16MB)</small>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Upload & Verify</button>
+        </form>
+
+        <div id="uploadResult" class="hidden">
+            <div id="resultMessage" class="alert"></div>
+            <div id="resultDetails" class="result-box"></div>
+        </div>
+
+        <div id="loadingSpinner" class="spinner hidden"></div>
+    </div>
+</div>
+
+<script>
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+    const uploadResult = document.getElementById('uploadResult');
+    const resultMessage = document.getElementById('resultMessage');
+    const resultDetails = document.getElementById('resultDetails');
+    const spinner = document.getElementById('loadingSpinner');
+    
+    if (!file) {
+        resultMessage.className = 'alert alert-error';
+        resultMessage.textContent = 'Please select a file';
+        uploadResult.classList.remove('hidden');
+        return;
+    }
+    
+    spinner.classList.remove('hidden');
+    uploadResult.classList.add('hidden');
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+        const response = await fetch('/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        spinner.classList.add('hidden');
+        uploadResult.classList.remove('hidden');
+        
+        if (data.success) {
+            resultMessage.className = 'alert alert-success';
+            resultMessage.textContent = '✓ ' + data.message;
+            resultDetails.innerHTML = `
+                <p><strong>Document Hash:</strong></p>
+                <code>${data.document_hash}</code>
+                <p><strong>Block Index:</strong> ${data.block_index}</p>
+                <p><strong>Block Hash:</strong></p>
+                <code>${data.block_hash}</code>
+                <p><strong>Timestamp:</strong> ${data.timestamp}</p>
+            `;
+            fileInput.value = '';
+        } else {
+            resultMessage.className = 'alert alert-error';
+            resultMessage.textContent = '✗ ' + data.message;
+            resultDetails.innerHTML = '';
+        }
+    } catch (error) {
+        spinner.classList.add('hidden');
+        uploadResult.classList.remove('hidden');
+        resultMessage.className = 'alert alert-error';
+        resultMessage.textContent = '✗ Error: ' + error.message;
+        resultDetails.innerHTML = '';
+    }
+});
+</script>
+{% endblock %}
